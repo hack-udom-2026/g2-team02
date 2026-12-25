@@ -2,18 +2,20 @@ const form = document.getElementById("homework-form");
 const input = document.getElementById("homework-input");
 const list = document.getElementById("homework-list");
 
-const items = [
-  "ทำแบบฝึกหัดคณิตศาสตร์ บทที่ 3",
-  "อ่านภาษาไทย หน้า 45-50",
-  "ส่งรายงานวิทยาศาสตร์"
-];
+let items = [];
+
+async function loadItems() {
+  const res = await fetch("/api/items");
+  items = await res.json();
+  render();
+}
 
 function render() {
   list.replaceChildren();
-  items.forEach((title, index) => {
+  items.forEach((item) => {
     const li = document.createElement("li");
     const text = document.createElement("span");
-    text.textContent = title;
+    text.textContent = item.title;
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "edit-button";
@@ -22,22 +24,26 @@ function render() {
     deleteButton.type = "button";
     deleteButton.className = "delete-button";
     deleteButton.textContent = "ลบ";
-    deleteButton.addEventListener("click", () => {
-      items.splice(index, 1);
-      render();
+    deleteButton.addEventListener("click", async () => {
+      await fetch(`/api/items/${item.id}`, { method: "DELETE" });
+      loadItems();
     });
     editButton.addEventListener("click", () => {
       const editInput = document.createElement("input");
       editInput.type = "text";
-      editInput.value = items[index];
+      editInput.value = item.title;
       const saveButton = document.createElement("button");
       saveButton.type = "button";
       saveButton.textContent = "บันทึก";
-      saveButton.addEventListener("click", () => {
+      saveButton.addEventListener("click", async () => {
         const newTitle = editInput.value.trim();
         if (!newTitle) return;
-        items[index] = newTitle;
-        render();
+        await fetch(`/api/items/${item.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: newTitle })
+        });
+        loadItems();
       });
       li.replaceChildren(editInput, saveButton);
       editInput.focus();
@@ -47,13 +53,17 @@ function render() {
   });
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const title = input.value.trim();
   if (!title) return;
-  items.push(title);
+  await fetch("/api/items", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title })
+  });
   input.value = "";
-  render();
+  loadItems();
 });
 
-render();
+loadItems();

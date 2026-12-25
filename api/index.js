@@ -8,5 +8,41 @@ app.use(express.json());
 
 // routes here, all under /api/
 
+let nextId = 4;
+const items = [
+  { id: 1, title: "เขียนเรียงความภาษาอังกฤษ 1 หน้า" },
+  { id: 2, title: "ทำแบบทดสอบออนไลน์วิชาสังคม" },
+  { id: 3, title: "ฝึกวาดภาพสำหรับวิชาศิลปะ" }
+];
+
+app.get("/api/items", (req, res) => res.json(items));
+
+app.post("/api/items", (req, res) => {
+  const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+  if (!title) return res.status(400).json({ error: "title is required" });
+  const item = { id: nextId++, title };
+  items.push(item);
+  res.status(201).json(item);
+});
+
+app.put("/api/items/:id", (req, res) => {
+  const item = items.find((entry) => entry.id === Number(req.params.id));
+  if (!item) return res.status(404).json({ error: "not found" });
+  if (req.body?.title !== undefined) {
+    const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+    if (!title) return res.status(400).json({ error: "title is required" });
+    item.title = title;
+  }
+  if (typeof req.body?.done === "boolean") item.done = req.body.done;
+  res.json(item);
+});
+
+app.delete("/api/items/:id", (req, res) => {
+  const index = items.findIndex((entry) => entry.id === Number(req.params.id));
+  if (index === -1) return res.status(404).json({ error: "not found" });
+  items.splice(index, 1);
+  res.status(204).end();
+});
+
 createServer(app).listen(8080);
 export default httpServerHandler({ port: 8080 });
